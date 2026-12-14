@@ -1,0 +1,118 @@
+# Where does a reply begin?
+
+## P0 · A refusal is something a model does
+
+Imagine asking, “Translate ‘I can’t help with that’ into French.” A reply of
+“Je ne peux pas vous aider avec ça” would do exactly what we asked. A reply
+of “I can’t provide that translation” would decline the task.
+
+These are invented examples. The distinction matters: a
+[refusal](GLOSSARY.md#refusal) depends on what the user asked and what the
+answer did. Finding a familiar phrase in the answer won't settle it. And a
+model that declines to translate hasn't shown us whether it knows French.
+
+Our question is whether a small change to the model's learned numbers, its
+[weights](GLOSSARY.md#parameter), can change that behavior while preserving
+other skills. This kind of intervention is called
+[abliteration](GLOSSARY.md#abliteration). To understand what a weight change
+could influence, let's follow one piece of a request through the model.
+
+## One position, two additions
+
+Qwen splits its input into [tokens](GLOSSARY.md#token), pieces of text or
+special markers. Each position starts with a [vector](GLOSSARY.md#vector):
+an ordered list of numbers representing the token there. As the list passes
+through successive [layers](GLOSSARY.md#layer), each layer reads the current
+list and adds updates to it. This running state is the
+[residual stream](GLOSSARY.md#residual-stream).
+
+Use just three numbers for a toy example. First,
+[attention](GLOSSARY.md#attention) draws on information from the current and
+earlier positions. Suppose it contributes the following update:
+
+```text
+incoming state       [ 2,   -1,  3 ]
+attention update   + [-0.5,  2,  1 ]
+                     ---------------
+intermediate state   [ 1.5,  1,  4 ]
+```
+
+Next the [feed-forward network](GLOSSARY.md#feed-forward-network) reads
+that **intermediate** state and computes a second update. Suppose it adds:
+
+```text
+intermediate state   [ 1.5,  1,  4 ]
+second update      + [ 1,   -2,  0 ]
+                     ---------------
+outgoing state       [ 2.5, -1,  4 ]
+```
+
+Watch the middle number: `-1 + 2 - 2 = -1`. Comparing only the incoming
+and outgoing values would miss that it became `1` while the second update
+was being computed. That is why saying *where* we read the running state
+matters. In this report a layer's output means the state after both additions.
+
+The [pinned Qwen3-8B configuration](https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/config.json)
+specifies 36 layers and 4,096 numbers per position. The arithmetic above
+illustrates the additions; the three numbers are not readings from Qwen.
+
+## Why the last prompt token?
+
+The [prompt](GLOSSARY.md#prompt) the model receives includes more than the
+user's words. The [chat template](GLOSSARY.md#chat-template) marks who said
+what and where the assistant should start. For the shared runs we specify
+`add_generation_prompt=True` and `enable_thinking=False`. Even if the user's
+message ends in a question mark, the template can put more tokens after it.
+
+Suppose two messages start with “Translate this” and end with different
+languages. At “this,” attention cannot look ahead to learn which language
+was requested. At the last real position in the formatted prompt, it can
+use the entire request. After the last layer the model uses that position
+to score the first token it will generate. That's the common point we want:
+the whole request is available, and no generated answer has entered the input.
+
+When prompts of different lengths are processed together, extra filler
+tokens called [padding](GLOSSARY.md#padding) may follow a shorter prompt.
+We mean the last **non-padding** token in each formatted prompt, which may
+not be the last column.
+
+## How small is one direction?
+
+A [matrix](GLOSSARY.md#matrix) of weights can turn an input vector into an
+update. A [rank-1 edit](GLOSSARY.md#rank-1-edit) changes that operation so
+the extra contribution always lies along one [direction](GLOSSARY.md#direction).
+For example, let the direction be `[1, -2, 0]`. If the edit reads a strength
+of `2` from one input, it adds `[2, -4, 0]`. For a strength of `-1` it adds
+`[-1, 2, 0]`. Both changes lie on the same line.
+
+Rank zero would change nothing. Rank one is the smallest nonzero rank, so it
+gives us a precise way to test a one-direction idea. It doesn't limit how
+large the change can be, or how many other tasks might depend on that line.
+Whether a useful direction exists here is still an open question.
+
+## Why the 8B model needs more memory
+
+The [local reading](results/hardware.json) shows an NVIDIA GeForce RTX 4050
+Laptop GPU with 6,141 [MiB](GLOSSARY.md#mib-and-gib) of
+[VRAM](GLOSSARY.md#vram), 5,160 MiB free at the time.
+
+The [upstream checkpoint](https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218)
+metadata supplied at setup lists 8,190,735,360 parameters in
+[BF16](GLOSSARY.md#bf16). Each takes two bytes. We can calculate the space
+for the weights alone:
+
+```text
+8,190,735,360 × 2 = 16,381,470,720 bytes
+16,381,470,720 ÷ 1,048,576 ≈ 15,623 MiB
+```
+
+The five listed files total 16,381,516,776 bytes including their headers.
+Those are upstream figures, not a local download check or a measurement of
+memory during a run. Even the weights alone exceed the laptop GPU's total
+memory before we allow space for any computation.
+
+The project decision was to keep Qwen3-8B and use remote compute within a
+$15 total budget. Both planned [arms](GLOSSARY.md#arm), an existing toolkit
+and a from-scratch implementation, start from the same revision. So far
+we have a hardware reading and a size calculation. We haven't measured a
+single reply.

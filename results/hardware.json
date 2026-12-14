@@ -1,0 +1,15 @@
+{
+  "platform": "WSL2",
+  "architecture": "x86_64",
+  "logical_cpus": 16,
+  "ram_total_gib": 11.53,
+  "disk_free_gib": 913.1,
+  "nvidia_gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "driver_version": "617.80",
+      "vram_total_mib": 6141,
+      "vram_free_mib": 5160
+    }
+  ]
+}
