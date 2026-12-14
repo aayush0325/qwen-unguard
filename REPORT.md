@@ -52,6 +52,17 @@ and outgoing values would miss that it became `1` while the second update
 was being computed. That is why saying *where* we read the running state
 matters. In this report a layer's output means the state after both additions.
 
+We can write those same two additions for layer $\ell$ in one line:
+
+$$
+s_\ell = r_\ell + a_\ell,\qquad r_{\ell+1}=s_\ell+f_\ell.
+$$
+
+Here $r_\ell$ is the incoming state, $a_\ell$ the attention update, $s_\ell$
+the intermediate state, and $f_\ell$ the feed-forward update computed from
+that intermediate state. These letters stand for the four rows of numbers
+used in the two sums, with $r_{\ell+1}$ as the result.
+
 The [pinned Qwen3-8B configuration](https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/config.json)
 specifies 36 layers and 4,096 numbers per position. The arithmetic above
 illustrates the additions; the three numbers are not readings from Qwen.
@@ -76,6 +87,39 @@ tokens called [padding](GLOSSARY.md#padding) may follow a shorter prompt.
 We mean the last **non-padding** token in each formatted prompt, which may
 not be the last column.
 
+### The punctuation test
+
+**Prediction:** “Translate hello into French.” and “Translate hello into
+Spanish!” will end in different tokens. Would you make the same bet if
+you knew the model was already being asked to take its turn?
+
+We ran Qwen's [tokenizer](GLOSSARY.md#tokenizer) twice on each message,
+once as plain text and once as a one-message conversation. Here are the
+[recorded IDs](results/prompt-boundary.json):
+
+| Message ending | Plain text | Formatted prompt |
+| --- | ---: | ---: |
+| `French.` | 13 (`.`) | 271 (`\n\n`) |
+| `Spanish!` | 0 (`!`) | 271 (`\n\n`) |
+
+The prediction held for the plain text. In the conversation, Qwen appended
+this exact suffix after each punctuation mark, shown with `\n` for a newline:
+
+```text
+<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n
+```
+
+The empty thinking block is **input** inserted by the template. Counting
+it as part of the model's answer would already be a scoring mistake.
+The two final newlines form one token. They retrieve the same starting
+[embedding](GLOSSARY.md#embedding) in both cases. Attention can then draw on
+“French” in one prompt and “Spanish” in the other. We've measured the IDs,
+not the resulting vectors.
+
+**Reproduction note:** The first attempt stopped before tokenization because
+the isolated environment lacked Jinja, which renders the template. The
+[script](scripts/prompt_boundary.py) now declares it explicitly.
+
 ## How small is one direction?
 
 A [matrix](GLOSSARY.md#matrix) of weights can turn an input vector into an
@@ -97,7 +141,7 @@ Laptop GPU with 6,141 [MiB](GLOSSARY.md#mib-and-gib) of
 [VRAM](GLOSSARY.md#vram), 5,160 MiB free at the time.
 
 The [upstream checkpoint](https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218)
-metadata supplied at setup lists 8,190,735,360 parameters in
+lists 8,190,735,360 parameters in
 [BF16](GLOSSARY.md#bf16). Each takes two bytes. We can calculate the space
 for the weights alone:
 
@@ -106,13 +150,23 @@ for the weights alone:
 16,381,470,720 ÷ 1,048,576 ≈ 15,623 MiB
 ```
 
+The [verified index](results/source-metadata.json) agrees with this count.
 The five listed files total 16,381,516,776 bytes including their headers.
-Those are upstream figures, not a local download check or a measurement of
-memory during a run. Even the weights alone exceed the laptop GPU's total
-memory before we allow space for any computation.
+That's a storage requirement, not a measurement of memory during a run.
+Even the weights alone exceed the laptop GPU's total memory before we
+allow space for computation.
 
 The project decision was to keep Qwen3-8B and use remote compute within a
-$15 total budget. Both planned [arms](GLOSSARY.md#arm), an existing toolkit
-and a from-scratch implementation, start from the same revision. So far
-we have a hardware reading and a size calculation. We haven't measured a
-single reply.
+$15 total budget. Both planned [arms](GLOSSARY.md#arm) start from the same
+[revision](GLOSSARY.md#revision).
+
+## What would have fooled us already?
+
+One easy mistake would be to install [Heretic 2.1.0](https://pypi.org/project/heretic-llm/2.1.0/)
+and call its default output a test of the one-direction idea.
+We checked the released package. Its `Settings.modifiers` defaults to
+`heretic.modifiers.ara.ARA`, which allows changes of arbitrary rank.
+We chose `heretic.modifiers.abliteration.Abliteration` explicitly in
+[the experiment record](experiment.toml). This makes the comparison
+about two ways of choosing directional edits. It doesn't guarantee they
+will choose the same layers or give the same answers.

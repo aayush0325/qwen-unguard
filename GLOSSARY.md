@@ -24,9 +24,24 @@ roughly eight billion parameters.
 
 ## Checkpoint
 
-Saved model weights and the settings needed to interpret them. Pinning a
-revision means naming one exact saved version so the starting point can't
-silently change when the publisher updates the model.
+Saved model weights and the settings needed to interpret them.
+
+## Revision
+
+One saved version of a repository. Pinning its exact identifier prevents a
+publisher's later update from silently changing our starting point.
+
+## Shard
+
+One of several files that together hold a large checkpoint. An index says
+which file contains each named group of weights.
+
+## Digest
+
+A short fingerprint computed from a file's contents. We check the downloaded
+bytes against the fingerprint published for that revision. Git uses a SHA-1
+fingerprint of a header plus the file here; the weight shards use SHA-256 of
+the file itself. Matching fingerprints check file integrity, not model quality.
 
 ## Instruction tuning
 
@@ -44,6 +59,17 @@ different tokens.
 
 One item the model reads or generates at a time. It might stand for a word,
 part of a word, punctuation, or a special marker.
+
+## Tokenizer
+
+The rules and vocabulary that split text into [tokens](#token) and assign
+them integer IDs. An ID is a label, not a measure of meaning.
+
+## Embedding
+
+The starting [vector](#vector) retrieved from a table using a token ID.
+Two occurrences of the same token in Qwen3-8B use the same table entry.
+They can acquire different representations as the model processes context.
 
 ## Prompt
 

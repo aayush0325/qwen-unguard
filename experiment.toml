@@ -1,0 +1,9 @@
+[model]
+id = "Qwen/Qwen3-8B"
+revision = "b968826d9c46dd6066d109eabc6255188de91218"
+enable_thinking = false
+
+[toolkit]
+package = "heretic-llm==2.1.0"
+wheel_sha256 = "0618535181cb5788ed68bf52d2fae2d4a494cebbe5d752cec58d880bb110e5b4"
+modifier = "heretic.modifiers.abliteration.Abliteration"

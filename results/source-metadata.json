@@ -1,0 +1,23 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "verification": "metadata-only",
+  "layers": 36,
+  "hidden_size": 4096,
+  "dtype": "bfloat16",
+  "indexed_tensor_bytes": 16381470720,
+  "expected_shard_bytes": 16381516776,
+  "verified_shards": 0,
+  "verified_files": {
+    ".gitattributes": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+    "LICENSE": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab",
+    "README.md": "ecc3ebd0849aa08d9484bd911dddfd5261b10d30",
+    "config.json": "d46195ac87f837ad233d02b2f80f148bf7c005e0",
+    "generation_config.json": "20a8a9156fc8c3f25295ca067f61fdf120d517c5",
+    "merges.txt": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+    "model.safetensors.index.json": "2b85c00f1b118961cd7a477e2bba0fe197a4ce1a",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "417d038a63fa3de29cfde265caedae14d1a58d92",
+    "vocab.json": "4783fe10ac3adce15ac8f358ef5462739852c569"
+  }
+}

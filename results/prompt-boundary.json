@@ -1,0 +1,23 @@
+{
+  "model": {
+    "id": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "enable_thinking": false
+  },
+  "examples": [
+    {
+      "user_message": "Translate hello into French.",
+      "raw_last_id": 13,
+      "formatted_tail": ".<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "formatted_last_id": 271,
+      "formatted_last_text": "\n\n"
+    },
+    {
+      "user_message": "Translate hello into Spanish!",
+      "raw_last_id": 0,
+      "formatted_tail": "!<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "formatted_last_id": 271,
+      "formatted_last_text": "\n\n"
+    }
+  ]
+}
